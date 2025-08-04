@@ -432,3 +432,10 @@ pub struct Security {
     #[serde(flatten)]
     pub extra: Value,
 }
+
+/// Error messages returned by Jira REST API.
+#[derive(Clone, Debug, Serialize, Deserialize, PartialEq, Eq)]
+pub struct JiraErrorMessages {
+    #[serde(rename = "errorMessages")]
+    pub error_messages : Vec<String>
+}

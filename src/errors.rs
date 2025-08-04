@@ -25,4 +25,6 @@ pub enum JiraQueryError {
     NoIssues,
     #[error("Error in accessing the Jira REST API.")]
     Request(#[from] reqwest::Error),
+    #[error("Error in accessing the Jira REST API: {}", .0.join(", "))]
+    JiraError(Vec<String>),
 }
