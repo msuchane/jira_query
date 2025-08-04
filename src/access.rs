@@ -19,7 +19,7 @@ limitations under the License.
 // * https://docs.atlassian.com/jira-software/REST/latest/
 
 use crate::errors::JiraQueryError;
-use crate::issue_model::{Issue, JqlResults};
+use crate::issue_model::{Issue, JiraErrorMessages, JqlResults};
 
 // The prefix of every subsequent REST request.
 // This string comes directly after the host in the URL.
@@ -170,11 +170,19 @@ impl JiraInstance {
         let url = self.path(&Method::Key(key), 0);
 
         // Gets an issue by ID and deserializes the JSON to data variable
-        let issue = self.authenticated_get(&url).await?.json::<Issue>().await?;
+        let response = self.authenticated_get(&url).await?;
 
-        log::debug!("{:#?}", issue);
+        if response.status().is_success() {
+            let issue = response.json::<Issue>().await?;
 
-        Ok(issue)
+            log::debug!("{:#?}", issue);
+
+            Ok(issue)
+        } else {
+            Err(JiraQueryError::JiraError(
+                response.json::<JiraErrorMessages>().await?.error_messages,
+            ))
+        }
     }
 
     /// Access several issues by their keys.
@@ -251,15 +259,19 @@ impl JiraInstance {
     ) -> Result<Vec<Issue>, JiraQueryError> {
         let url = self.path(method, start_at);
 
-        let results = self
-            .authenticated_get(&url)
-            .await?
-            .json::<JqlResults>()
-            .await?;
+        let response = self.authenticated_get(&url).await?;
 
-        log::debug!("{:#?}", results);
+        if response.status().is_success() {
+            let results = response.json::<JqlResults>().await?;
 
-        Ok(results.issues)
+            log::debug!("{:#?}", results);
+
+            Ok(results.issues)
+        } else {
+            Err(JiraQueryError::JiraError(
+                response.json::<JiraErrorMessages>().await?.error_messages,
+            ))
+        }
     }
 
     /// Access issues using a free-form JQL search.
